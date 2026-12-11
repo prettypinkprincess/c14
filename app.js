@@ -29,6 +29,41 @@
   ];
   const RAID_DMG = { F: 10, E: 18, D: 30, C: 50, B: 80, A: 130, S: 200 };
 
+  /* ---------- Motivational transmissions (original lines) ---------- */
+  const QUOTES = [
+    { text: "The weak wait for strength. The awakened forge it, one quest at a time.", by: "The System" },
+    { text: "Every level you hold was once a threshold you thought you'd never cross.", by: "The System" },
+    { text: "Discipline is the only magic that never runs out of mana.", by: "The Awakened Codex" },
+    { text: "A single cleared objective is a small victory. A thousand of them is a legend.", by: "The System" },
+    { text: "Your limits are just unread tutorials.", by: "Hunter's Creed" },
+    { text: "The dungeon doesn't get easier. You get stronger.", by: "The System" },
+    { text: "Rest is part of the grind. Even the System recharges.", by: "The Awakened Codex" },
+    { text: "You don't need a miracle. You need a routine you refuse to break.", by: "Hunter's Creed" },
+    { text: "Progress is silent. It shows up later, wearing the shape of a new you.", by: "The System" },
+    { text: "Fear is just an unleveled skill. Train it.", by: "The Awakened Codex" },
+    { text: "The hardest boss is the version of you that quit yesterday.", by: "Hunter's Creed" },
+    { text: "Small stats compound. So do small excuses. Choose your multiplier.", by: "The System" },
+    { text: "Win the morning and the day negotiates on your terms.", by: "The Awakened Codex" },
+    { text: "No one claps for the rep you didn't do. Do it anyway.", by: "Hunter's Creed" },
+    { text: "A missed day is a lesson, not a sentence. Log back in tomorrow.", by: "The System" },
+    { text: "You are the protagonist of a story still being written. Write boldly.", by: "The Awakened Codex" },
+    { text: "Energy follows action. Start moving and the path appears.", by: "Hunter's Creed" },
+    { text: "The System rewards consistency, not perfection.", by: "The System" },
+    { text: "Every expert was once a Level 1 who didn't quit.", by: "The Awakened Codex" },
+    { text: "Carry the quests you can. Drop the ones you can't. Keep walking.", by: "Hunter's Creed" },
+    { text: "Strength is built in the reps nobody filmed.", by: "The System" },
+    { text: "Your future self is watching. Make the choice they'd thank you for.", by: "The Awakened Codex" },
+    { text: "A raid looks impossible until it's defeated. Then it's just Tuesday.", by: "Hunter's Creed" },
+    { text: "Show up. That alone defeats most of your competition.", by: "The System" },
+  ];
+
+  function renderQuote() {
+    const idx = Math.floor(Date.now() / 86400000) % QUOTES.length;
+    const q = QUOTES[idx];
+    $("#quoteText").textContent = q.text;
+    $("#quoteAuthor").textContent = "— " + q.by;
+  }
+
   /* ---------- Stats ---------- */
   const STAT_DEFS = [
     { key: "str", name: "Strength", icon: "💪" },
@@ -869,6 +904,15 @@
     $("#addMissionBtn").addEventListener("click", () => questForm("mission", null));
     $("#addDailyBtn").addEventListener("click", () => questForm("daily", null));
     $("#addRewardBtn").addEventListener("click", rewardForm);
+    $("#quoteBtn").addEventListener("click", () => {
+      const base = Math.floor(Date.now() / 86400000) % QUOTES.length;
+      let n;
+      do { n = Math.floor(Math.random() * QUOTES.length); } while (n === base && QUOTES.length > 1);
+      const q = QUOTES[n];
+      $("#quoteText").textContent = q.text;
+      $("#quoteAuthor").textContent = "— " + q.by;
+      say(q.text);
+    });
     $("#themeBtn").addEventListener("click", toggleTheme);
     $("#soundBtn").addEventListener("click", () => {
       soundOn = !soundOn;
@@ -928,6 +972,7 @@
     maybeDailyReset();
     checkAchievements();
     renderAll();
+    renderQuote();
     boot();
     updateTimer();
     setInterval(() => { updateTimer(); updateRaidTimer(); }, 1000);
