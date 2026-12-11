@@ -8,6 +8,7 @@
 
   const STORAGE_KEY = "ascend-system-v1";
   const SOUND_KEY = "ascend-sound-v1";
+  const THEME_KEY = "ascend-theme-v1";
 
   /* ---------- Difficulty tiers ---------- */
   const TIERS = {
@@ -20,6 +21,13 @@
     S: { xp: 430, gold: 240, stat: 140 },
   };
   const TIER_ORDER = ["F", "E", "D", "C", "B", "A", "S"];
+
+  /* ---------- Weekly Raid ---------- */
+  const RAID_NAMES = [
+    "The Gluttonous Maw", "Hollow Sentinel", "Ashen Tyrant", "Void Stalker",
+    "Crimson Behemoth", "Frost Warden", "Ebon Colossus", "Tempest Maw",
+  ];
+  const RAID_DMG = { F: 10, E: 18, D: 30, C: 50, B: 80, A: 130, S: 200 };
 
   /* ---------- Stats ---------- */
   const STAT_DEFS = [
@@ -59,6 +67,7 @@
     { id: "lvl25", icon: "👑", title: "Elite", desc: "Reach level 25" },
     { id: "centurion", icon: "💯", title: "Centurion", desc: "Complete 100 objectives total" },
     { id: "tycoon", icon: "💰", title: "Tycoon", desc: "Hold 1,000 gold at once" },
+    { id: "raider", icon: "⚔️", title: "Raid Breaker", desc: "Defeat a Weekly Raid boss" },
   ];
 
   const RANKS = [
@@ -92,6 +101,7 @@
   /* ---------- State ---------- */
   let state = null;
   let soundOn = localStorage.getItem(SOUND_KEY) !== "off";
+  let theme = localStorage.getItem(THEME_KEY) || "dark";
 
   function freshState() {
     const stats = {};
@@ -103,6 +113,7 @@
         level: 1,
         xp: 0,
         gold: 0,
+        points: 0,
         streak: 0,
         totalCompleted: 0,
         lastActiveDate: null,
@@ -113,6 +124,7 @@
       missions: [],
       rewards: DEFAULT_REWARDS.map((r) => ({ ...r, id: uid() })),
       achievements: ACHIEVEMENTS.map((a) => ({ ...a, unlocked: false })),
+      raid: null,
       log: [],
     };
   }
@@ -145,7 +157,9 @@
     merged.dailies = Array.isArray(s.dailies) && s.dailies.length ? s.dailies : base.dailies;
     merged.missions = Array.isArray(s.missions) ? s.missions : [];
     merged.rewards = Array.isArray(s.rewards) && s.rewards.length ? s.rewards : base.rewards;
+    merged.raid = s.raid && typeof s.raid === "object" ? s.raid : null;
     merged.log = Array.isArray(s.log) ? s.log : [];
+    if (!merged.player.points && merged.player.points !== 0) merged.player.points = 0;
     return merged;
   }
 
@@ -199,11 +213,55 @@
     setTimeout(() => el.remove(), 1300);
   }
 
+  /* ---------- WebAudio sound effects (no assets) ---------- */
+  let audioCtx = null;
+  function sfx(kind) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const ctx = audioCtx, now = ctx.currentTime;
+      const notes = kind === "level" ? [523, 659, 784, 1046]
+        : kind === "rank" ? [659, 880, 1175]
+        : kind === "point" ? [932]
+        : [660, 880];
+      notes.forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = f;
+        const t = now + i * 0.09;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(g).connect(ctx.destination);
+        o.start(t); o.stop(t + 0.22);
+      });
+    } catch (e) { /* noop */ }
+  }
+
+  /* ---------- Celebration overlay ---------- */
+  let celTimer = null;
+  function showCelebrate(text, rank, sub, kind) {
+    const el = $("#celebrate");
+    $("#celText").textContent = text;
+    $("#celRank").textContent = rank || "";
+    $("#celSub").textContent = sub || "";
+    el.className = "celebrate " + (kind || "");
+    el.classList.remove("hidden");
+    void el.offsetWidth; // force reflow so the animation restarts
+    el.classList.add("show");
+    clearTimeout(celTimer);
+    celTimer = setTimeout(() => {
+      el.classList.remove("show");
+      el.classList.add("hidden");
+    }, 2000);
+  }
+
   /* ============================================================
      CORE ACTIONS
      ============================================================ */
   function grantXP(amount) {
     const p = state.player;
+    const oldRank = rankFor(p.level).rank;
     p.xp += amount;
     let leveled = 0;
     while (p.xp >= xpForLevel(p.level)) {
@@ -212,11 +270,35 @@
       leveled += 1;
     }
     if (leveled > 0) {
-      log(`Level up! You are now level ${p.level}.`, "lvl");
+      p.points += 3 * leveled;
+      const newRank = rankFor(p.level).rank;
+      log(`Level up! You are now level ${p.level}. (+${3 * leveled} points)`, "lvl");
       floatText(`LEVEL ${p.level}`, "lvl");
       say(`Level up. You have grown stronger. Level ${p.level} reached.`);
+      sfx("level");
+      showCelebrate(`LEVEL ${p.level}`, newRank, `+${3 * leveled} attribute points`, "level");
+      if (newRank !== oldRank) {
+        setTimeout(() => {
+          showCelebrate("RANK UP", newRank, `You are now Rank ${newRank}`, "rank");
+          sfx("rank");
+          say(`Rank up. You have ascended to Rank ${newRank}.`);
+        }, 2100);
+      }
       checkAchievements();
     }
+  }
+
+  function allocatePoint(statKey) {
+    const p = state.player;
+    const s = state.stats[statKey];
+    if (!s || p.points <= 0) return;
+    p.points -= 1;
+    s.value += 1;
+    const name = (STAT_DEFS.find((x) => x.key === statKey) || {}).name || statKey;
+    log(`Allocated 1 point to ${name}.`, "lvl");
+    floatText(`+1 ${name}`, "lvl");
+    sfx("point");
+    save(); renderHUD(); renderStats(); bumpStat(statKey);
   }
 
   function grantStat(statKey, amount) {
@@ -248,8 +330,10 @@
     grantXP(tier.xp);
     state.player.gold += tier.gold;
     grantStat(daily.stat, tier.stat);
+    dealRaidDamage(daily.tier);
     log(`Objective cleared: ${daily.title} (+${tier.xp} XP, +${tier.gold} gold)`, "good");
     floatText(`+${tier.xp} XP`);
+    sfx("complete");
     say(`Objective cleared. ${daily.title} complete.`);
     checkDailyAllDone();
     checkAchievements();
@@ -276,8 +360,10 @@
     grantXP(tier.xp);
     state.player.gold += tier.gold;
     grantStat(m.stat, tier.stat);
+    dealRaidDamage(m.tier);
     log(`Mission complete: ${m.title} (+${tier.xp} XP, +${tier.gold} gold)`, "good");
     floatText(`+${tier.xp} XP`);
+    sfx("complete");
     say(`Mission complete. ${m.title}.`);
     checkAchievements();
     save(); renderAll();
@@ -336,10 +422,71 @@
   }
 
   /* ============================================================
+     WEEKLY RAID
+     ============================================================ */
+  function weekStartStr() {
+    const d = new Date();
+    const day = (d.getDay() + 6) % 7; // Monday = 0
+    d.setDate(d.getDate() - day);
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function initRaid() {
+    const ws = weekStartStr();
+    if (!state.raid || state.raid.weekStart !== ws) {
+      const name = RAID_NAMES[Math.floor(Math.random() * RAID_NAMES.length)];
+      const maxHp = 500;
+      state.raid = {
+        id: uid(), name, maxHp, hp: maxHp,
+        rewardXp: 300, rewardGold: 150, weekStart: ws, cleared: false,
+      };
+    }
+  }
+
+  function dealRaidDamage(tierKey) {
+    const r = state.raid;
+    if (!r || r.cleared) return;
+    r.hp = Math.max(0, r.hp - (RAID_DMG[tierKey] || 10));
+    if (r.hp <= 0) {
+      r.cleared = true;
+      grantXP(r.rewardXp);
+      state.player.gold += r.rewardGold;
+      log(`Raid boss "${r.name}" defeated! (+${r.rewardXp} XP, +${r.rewardGold} gold)`, "lvl");
+      floatText("RAID CLEARED", "lvl");
+      say(`The raid boss is defeated. Outstanding work, Hunter.`);
+      unlock("raider");
+    }
+  }
+
+  function renderRaid() {
+    const r = state.raid;
+    if (!r) return;
+    $("#raidName").textContent = r.cleared ? `${r.name} — DEFEATED` : r.name;
+    const pct = Math.max(0, Math.min(100, (1 - r.hp / r.maxHp) * 100));
+    $("#raidHpFill").style.width = pct + "%";
+    $("#raidHpText").textContent = r.cleared ? "CLEARED" : `${r.maxHp - r.hp} / ${r.maxHp}`;
+    $("#raidReward").textContent = `+${r.rewardXp} XP · +${r.rewardGold} ◆`;
+    $("#raidPanel").classList.toggle("cleared", r.cleared);
+    updateRaidTimer();
+  }
+
+  function updateRaidTimer() {
+    const r = state.raid;
+    if (!r) return;
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7; // Monday = 0
+    const daysLeft = 7 - dow;
+    const el = $("#raidTimer");
+    if (el) el.textContent = r.cleared ? "Resets this week" : `${daysLeft}d left`;
+  }
+
+  /* ============================================================
      DAILY RESET
      ============================================================ */
   function maybeDailyReset() {
     const t = todayStr();
+    initRaid();
     if (state.player.lastDaily !== t) {
       state.dailies.forEach((d) => (d.done = false));
       state.player.lastDaily = t;
@@ -369,6 +516,7 @@
     renderMissions();
     renderShop();
     renderAchievements();
+    renderRaid();
     renderLog();
   }
 
@@ -383,6 +531,8 @@
     $("#xpFill").style.width = Math.min(100, (p.xp / need) * 100) + "%";
     $("#hudGold").textContent = p.gold;
     $("#hudStreak").textContent = p.streak;
+    $("#hudPoints").textContent = p.points;
+    $("#pointsChip").classList.toggle("zero", p.points <= 0);
 
     const rankChip = $("#avatarRank");
     rankChip.textContent = r.rank;
@@ -399,6 +549,7 @@
   function renderStats() {
     const wrap = $("#stats");
     wrap.innerHTML = "";
+    const pts = state.player.points;
     STAT_DEFS.forEach((def) => {
       const s = state.stats[def.key];
       const need = statXpFor(s.level);
@@ -409,10 +560,16 @@
       el.innerHTML = `
         <div class="stat-top">
           <span class="stat-name">${def.icon} ${def.name}</span>
-          <span class="stat-lvl">Lv ${s.level}</span>
+          <span class="stat-right">
+            <span class="stat-lvl">Lv ${s.level}</span>
+            ${pts > 0 ? `<button class="stat-plus" data-act="alloc" title="Allocate +1 to ${def.name}">+</button>` : ""}
+          </span>
         </div>
         <div class="stat-val">${s.value}</div>
         <div class="stat-bar"><span style="width:${pct}%"></span></div>`;
+      if (pts > 0) {
+        el.querySelector('[data-act="alloc"]').addEventListener("click", () => allocatePoint(def.key));
+      }
       wrap.appendChild(el);
     });
   }
@@ -458,6 +615,7 @@
         ${q.desc ? `<div class="quest-meta"><span class="muted" style="font-size:11px">${escapeHtml(q.desc)}</span></div>` : ""}
       </div>
       <div class="quest-actions">
+        <button class="q-btn" data-act="edit" title="Edit">✏️</button>
         ${type === "mission" ? `<button class="q-btn" data-act="del" title="Delete">🗑️</button>` : ""}
       </div>`;
     el.querySelector('[data-act="toggle"]').addEventListener("click", () => {
@@ -469,6 +627,10 @@
         completeMission(q); becameDone = true;
       }
       if (becameDone && q.stat) bumpStat(q.stat);
+    });
+    el.querySelector('[data-act="edit"]').addEventListener("click", (e) => {
+      e.stopPropagation();
+      questForm(type, q);
     });
     if (type === "mission") {
       el.querySelector('[data-act="del"]').addEventListener("click", () => {
@@ -542,43 +704,67 @@
   }
   function closeModal() { $("#modal").classList.add("hidden"); }
 
-  function missionForm() {
-    const statOpts = STAT_DEFS.map((s) => `<option value="${s.key}">${s.icon} ${s.name}</option>`).join("");
-    const tierOpts = TIER_ORDER.map((t) => `<option value="${t}">${t} (${TIERS[t].xp} XP)</option>`).join("");
-    openModal("New Mission", `
+  function questForm(type, existing) {
+    const statOpts = STAT_DEFS.map((s) =>
+      `<option value="${s.key}" ${existing && existing.stat === s.key ? "selected" : ""}>${s.icon} ${s.name}</option>`
+    ).join("");
+    const tierOpts = TIER_ORDER.map((t) =>
+      `<option value="${t}" ${existing && existing.tier === t ? "selected" : ""}>${t} (${TIERS[t].xp} XP)</option>`
+    ).join("");
+    const heading = existing
+      ? (type === "daily" ? "Edit Daily Quest" : "Edit Mission")
+      : (type === "daily" ? "New Daily Quest" : "New Mission");
+    openModal(heading, `
       <div class="field">
         <label>Title</label>
-        <input id="mTitle" placeholder="e.g. Finish the report" maxlength="60" />
+        <input id="qTitle" value="${existing ? escapeHtml(existing.title) : ""}" placeholder="Objective title" maxlength="60" />
       </div>
       <div class="field">
         <label>Description (optional)</label>
-        <input id="mDesc" placeholder="Short note" maxlength="80" />
+        <input id="qDesc" value="${existing ? escapeHtml(existing.desc || "") : ""}" placeholder="Short note" maxlength="80" />
       </div>
       <div class="row">
         <div class="field">
           <label>Attribute</label>
-          <select id="mStat">${statOpts}</select>
+          <select id="qStat">${statOpts}</select>
         </div>
         <div class="field">
           <label>Difficulty</label>
-          <select id="mTier">${tierOpts}</select>
+          <select id="qTier">${tierOpts}</select>
         </div>
       </div>
-      <button class="btn-primary" id="mSubmit">CREATE MISSION</button>
+      ${existing ? `<button class="btn-danger" id="qDelete" style="margin-top:6px">DELETE</button>` : ""}
+      <button class="btn-primary" id="qSubmit">${existing ? "SAVE" : "CREATE"}</button>
     `);
-    setTimeout(() => $("#mTitle").focus(), 50);
-    $("#mSubmit").addEventListener("click", () => {
-      const title = $("#mTitle").value.trim();
-      if (!title) { $("#mTitle").focus(); return; }
-      state.missions.push({
-        id: uid(), title, desc: $("#mDesc").value.trim(),
-        stat: $("#mStat").value, tier: $("#mTier").value, done: false,
-      });
-      log(`New mission registered: ${title}`);
-      save(); renderMissions(); closeModal();
-      say("New mission added to your log.");
+    setTimeout(() => $("#qTitle").focus(), 50);
+    $("#qSubmit").addEventListener("click", () => {
+      const title = $("#qTitle").value.trim();
+      if (!title) { $("#qTitle").focus(); return; }
+      const desc = $("#qDesc").value.trim();
+      const stat = $("#qStat").value;
+      const tier = $("#qTier").value;
+      if (existing) {
+        existing.title = title; existing.desc = desc; existing.stat = stat; existing.tier = tier;
+      } else if (type === "daily") {
+        state.dailies.push({ id: uid(), title, desc, stat, tier, done: false });
+      } else {
+        state.missions.push({ id: uid(), title, desc, stat, tier, done: false });
+      }
+      log(`${existing ? "Updated" : "New"} ${type}: ${title}`);
+      save(); renderAll(); closeModal();
+      say(existing ? "Objective updated." : "New objective added to your log.");
     });
+    if (existing) {
+      $("#qDelete").addEventListener("click", () => {
+        if (type === "daily") state.dailies = state.dailies.filter((x) => x.id !== existing.id);
+        else state.missions = state.missions.filter((x) => x.id !== existing.id);
+        save(); renderAll(); closeModal();
+        say("Objective removed.");
+      });
+    }
   }
+
+  function missionForm() { questForm("mission", null); }
 
   function rewardForm() {
     openModal("Add Reward", `
@@ -662,11 +848,28 @@
   }
 
   /* ============================================================
+     THEME
+     ============================================================ */
+  function applyTheme() {
+    document.body.dataset.theme = theme;
+    const btn = $("#themeBtn");
+    if (btn) btn.textContent = theme === "dark" ? "🌙" : "☀️";
+  }
+  function toggleTheme() {
+    theme = theme === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_KEY, theme);
+    applyTheme();
+    say(theme === "dark" ? "Dark mode engaged." : "Light mode engaged.");
+  }
+
+  /* ============================================================
      WIRING
      ============================================================ */
   function wire() {
-    $("#addMissionBtn").addEventListener("click", missionForm);
+    $("#addMissionBtn").addEventListener("click", () => questForm("mission", null));
+    $("#addDailyBtn").addEventListener("click", () => questForm("daily", null));
     $("#addRewardBtn").addEventListener("click", rewardForm);
+    $("#themeBtn").addEventListener("click", toggleTheme);
     $("#soundBtn").addEventListener("click", () => {
       soundOn = !soundOn;
       localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off");
@@ -719,13 +922,15 @@
   /* ---------- Init ---------- */
   function init() {
     load();
+    applyTheme();
     wire();
+    initRaid();
     maybeDailyReset();
     checkAchievements();
     renderAll();
     boot();
     updateTimer();
-    setInterval(updateTimer, 1000);
+    setInterval(() => { updateTimer(); updateRaidTimer(); }, 1000);
     setInterval(maybeDailyReset, 30000);
     setInterval(save, 15000); // autosave
     // Save on tab hide

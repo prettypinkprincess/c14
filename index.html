@@ -54,12 +54,16 @@
       </div>
 
       <div class="hud-right">
+        <div class="stat-chip" id="pointsChip" title="Free attribute points">
+          <span class="chip-ico">✦</span><span id="hudPoints">0</span>
+        </div>
         <div class="stat-chip" title="Gold">
           <span class="chip-ico">◆</span><span id="hudGold">0</span>
         </div>
         <div class="stat-chip" title="Daily streak">
           <span class="chip-ico">🔥</span><span id="hudStreak">0</span>
         </div>
+        <button class="icon-btn" id="themeBtn" title="Toggle theme">🌙</button>
         <button class="icon-btn" id="soundBtn" title="Toggle System voice">🔊</button>
         <button class="icon-btn" id="resetBtn" title="Reset all progress">⟳</button>
       </div>
@@ -102,10 +106,24 @@
           <span class="panel-sub" id="dailyTimer">Daily reset in --:--:--</span>
         </div>
 
+        <div class="raid" id="raidPanel">
+          <div class="raid-head">
+            <span class="raid-kicker">⚔ WEEKLY RAID</span>
+            <span class="raid-timer" id="raidTimer">--</span>
+          </div>
+          <div class="raid-name" id="raidName">—</div>
+          <div class="raid-hp"><span id="raidHpFill"></span></div>
+          <div class="raid-meta">
+            <span id="raidHpText">0 / 0</span>
+            <span class="pill gold" id="raidReward">+0 ◆</span>
+          </div>
+        </div>
+
         <div class="quest-block">
           <div class="quest-title-row">
             <span class="quest-kicker">DAILY QUESTS</span>
             <span class="quest-progress" id="dailyProgress">0/0</span>
+            <button class="mini-btn" id="addDailyBtn">+ ADD</button>
           </div>
           <div class="quest-list" id="dailyList"><!-- daily quests injected --></div>
         </div>
@@ -144,6 +162,15 @@
 
   <!-- ===== Floating +X popup layer ===== -->
   <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- ===== Level-up / rank-up celebration ===== -->
+  <div id="celebrate" class="celebrate hidden">
+    <div class="celebrate-card">
+      <div class="celebrate-rank" id="celRank"></div>
+      <div class="celebrate-text" id="celText">LEVEL UP</div>
+      <div class="celebrate-sub" id="celSub"></div>
+    </div>
+  </div>
 
   <!-- ===== Modal ===== -->
   <div id="modal" class="modal hidden">
