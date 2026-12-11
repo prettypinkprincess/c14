@@ -12,15 +12,24 @@ real-life rewards.
 
 ## Features
 
-- **Player HUD** — level, XP bar, Hunter rank (E → S), gold, and daily streak
+- **Player HUD** — level, XP bar, Hunter rank (E → S), gold, free attribute
+  points, and daily streak
 - **Six attributes** — Strength, Vitality, Agility, Intellect, Perception,
   Willpower, each with its own leveling progress
+- **Free attribute points** — every level-up grants points you spend directly on
+  any attribute (the `+` button appears when you have points)
 - **Daily Quests** — auto-resetting objectives that grant XP, gold, and attribute
-  points (resets at midnight with a live countdown)
+  points; create, edit, and delete your own (resets at midnight with a live
+  countdown)
 - **Missions** — your own one-time quests with F–S difficulty tiers
-- **Achievements** — unlockable badges for streaks, levels, and totals
+- **Weekly Raid** — a roaming boss with an HP bar you damage by clearing quests;
+  defeat it before the week resets for a big XP/gold bonus
+- **Achievements** — unlockable badges for streaks, levels, totals, and raids
 - **Reward Shop** — spend gold on real-life rewards you define
-- **System voice** — original spoken lines via the browser's speech synthesis
+- **System voice + sound** — original spoken lines and WebAudio sound effects on
+  level-up, rank-up, and quest completion (no audio assets required)
+- **Celebrations** — animated level-up / rank-up overlays
+- **Light & dark themes** — toggle from the header
 - **Local & offline** — all data stays in your browser (localStorage); the app
   shell is cached by a service worker so it works offline
 - **Installable** — add it to your home screen as a PWA

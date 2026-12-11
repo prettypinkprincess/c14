@@ -296,6 +296,92 @@ body {
 .btn-danger { background: rgba(255,92,122,0.14); border: 1px solid rgba(255,92,122,0.4); color: var(--red); border-radius: 10px; padding: 11px 14px; cursor: pointer; font-family: var(--font-display); letter-spacing: 1px; }
 .btn-ghost { background: transparent; border: 1px solid var(--panel-line); color: var(--muted); border-radius: 10px; padding: 11px 14px; cursor: pointer; font-family: var(--font-display); letter-spacing: 1px; }
 
+/* ---------- Points chip + theme ---------- */
+#pointsChip .chip-ico { color: var(--violet); }
+#pointsChip.zero { opacity: 0.45; }
+
+/* ---------- Stat allocate button ---------- */
+.stat-right { display: flex; align-items: center; gap: 6px; }
+.stat-plus {
+  width: 22px; height: 22px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 15px; line-height: 1;
+  background: rgba(168,119,255,0.18); border: 1px solid rgba(168,119,255,0.5); color: var(--violet); transition: 0.18s;
+}
+.stat-plus:hover { background: var(--violet); color: #0a0414; box-shadow: 0 0 12px rgba(168,119,255,0.6); }
+
+/* ---------- Weekly Raid ---------- */
+.raid {
+  border: 1px solid rgba(255,92,122,0.3); border-radius: 14px; padding: 14px; margin-bottom: 18px;
+  background: linear-gradient(160deg, rgba(74,18,30,0.5), rgba(20,10,30,0.4));
+  position: relative; overflow: hidden;
+}
+.raid::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(400px 120px at 50% -20%, rgba(255,92,122,0.18), transparent 70%);
+}
+.raid-head { display: flex; justify-content: space-between; align-items: center; }
+.raid-kicker { font-family: var(--font-display); letter-spacing: 3px; font-size: 12px; color: var(--red); }
+.raid-timer { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.raid-name { font-family: var(--font-display); font-size: 17px; margin: 8px 0 10px; color: #ffd2dc; letter-spacing: 1px; }
+.raid-hp { height: 14px; border-radius: 8px; background: rgba(0,0,0,0.4); overflow: hidden; border: 1px solid rgba(255,92,122,0.3); }
+.raid-hp span {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ff5c7a, #ff9a5c);
+  box-shadow: 0 0 14px rgba(255,92,122,0.6); transition: width 0.6s cubic-bezier(.2,.8,.2,1);
+}
+.raid-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.raid.cleared { border-color: rgba(77,255,166,0.4); }
+.raid.cleared .raid-name { color: var(--green); }
+.raid.cleared .raid-hp span { background: linear-gradient(90deg, #4dffa6, #46e0ff); box-shadow: 0 0 14px rgba(77,255,166,0.5); }
+
+/* ---------- Celebration overlay ---------- */
+.celebrate {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(5,7,13,0.0), rgba(5,7,13,0.55)); opacity: 0; transition: opacity 0.35s ease;
+}
+.celebrate.show { opacity: 1; }
+.celebrate-card { text-align: center; transform: scale(0.7); transition: transform 0.4s cubic-bezier(.2,1.4,.4,1); }
+.celebrate.show .celebrate-card { transform: scale(1); }
+.celebrate-rank {
+  font-family: var(--font-display); font-weight: 900; font-size: 80px; line-height: 1;
+  background: linear-gradient(90deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(70,224,255,0.7));
+}
+.celebrate-text {
+  font-family: var(--font-display); font-weight: 900; font-size: 34px; letter-spacing: 8px; margin-top: 6px;
+  color: #fff; text-shadow: 0 0 22px rgba(168,119,255,0.8);
+}
+.celebrate-sub { font-size: 14px; color: var(--cyan-soft); letter-spacing: 2px; margin-top: 4px; }
+.celebrate.rank .celebrate-text { color: var(--gold); text-shadow: 0 0 24px rgba(255,207,92,0.9); }
+.celebrate.rank .celebrate-rank { background: linear-gradient(90deg, var(--gold), var(--red)); -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- Quest actions layout ---------- */
+.quest-actions { display: flex; gap: 4px; margin-left: 4px; }
+
+/* ---------- Light theme ---------- */
+body[data-theme="light"] {
+  --bg: #eef3fb;
+  --bg-2: #dfe7f5;
+  --panel: rgba(255, 255, 255, 0.82);
+  --panel-line: rgba(70, 130, 200, 0.25);
+  --text: #1a2436;
+  --muted: #5a6b86;
+  --cyan: #1f9fd6;
+  --cyan-soft: #0c7fb0;
+  --violet: #7b4fe0;
+  --glow: 0 0 16px rgba(31,159,214,0.3);
+  background:
+    radial-gradient(1200px 800px at 80% -10%, rgba(123,79,224,0.12), transparent 60%),
+    radial-gradient(1000px 700px at -10% 20%, rgba(31,159,214,0.12), transparent 55%),
+    linear-gradient(160deg, var(--bg), var(--bg-2));
+}
+body[data-theme="light"] .bg-glow { background: radial-gradient(600px 600px at 50% 120%, rgba(31,159,214,0.12), transparent 70%); }
+body[data-theme="light"] .scanlines { opacity: 0.12; }
+body[data-theme="light"] .boot { background: radial-gradient(circle at 50% 40%, #dfe7f5, #c7d3e8 80%); }
+body[data-theme="light"] .boot-logo { filter: drop-shadow(0 0 10px rgba(31,159,214,0.4)); }
+body[data-theme="light"] .avatar-face { color: #fff; }
+body[data-theme="light"] .lvl-badge { background: linear-gradient(180deg, rgba(31,159,214,0.18), rgba(31,159,214,0.04)); }
+body[data-theme="light"] .celebrate { background: radial-gradient(circle at 50% 50%, rgba(238,243,251,0.0), rgba(238,243,251,0.5)); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
   .grid { grid-template-columns: 1fr 1fr; }
