@@ -236,6 +236,26 @@
     } catch (e) { /* noop */ }
   }
 
+  // Speak the daily quote on launch/refresh. Browsers may block speech until a
+  // user gesture, so we track actual start and retry on the first interaction.
+  let bootQuoteSpoken = false;
+  function speakBootQuote() {
+    if (bootQuoteSpoken || !soundOn || !speechSupported()) return;
+    const p = state.player;
+    const dailyQuote = QUOTES[Math.floor(Date.now() / 86400000) % QUOTES.length];
+    const line = p.level > 1 || p.totalCompleted > 0
+      ? `Welcome back, ${p.name}. Today's transmission: ${dailyQuote.text}`
+      : `The System has chosen you. Your first transmission: ${dailyQuote.text}`;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(line);
+      if (voice) u.voice = voice;
+      u.rate = 1.02; u.pitch = 0.95; u.volume = 0.9;
+      u.onstart = () => { bootQuoteSpoken = true; };
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* noop */ }
+  }
+
   /* ---------- Float popups ---------- */
   function floatText(text, kind = "") {
     const layer = $("#floatLayer");
@@ -950,13 +970,8 @@
           bootEl.classList.add("hide");
           $("#app").classList.remove("hidden");
           setTimeout(() => bootEl.remove(), 600);
-          // Greeting
-          const p = state.player;
-          if (p.level > 1 || p.totalCompleted > 0) {
-            say(`Welcome back, ${p.name}. You are level ${p.level}, rank ${rankFor(p.level).rank}.`);
-          } else {
-            say("The System has chosen you. Complete objectives to grow stronger.");
-          }
+          // Greeting + daily transmission
+          speakBootQuote();
         }, 500);
       }
     };
@@ -974,6 +989,10 @@
     renderAll();
     renderQuote();
     boot();
+    // Retry the spoken quote on first interaction (autoplay policy safe-guard)
+    const unlock = () => speakBootQuote();
+    document.addEventListener("pointerdown", unlock, { once: true });
+    document.addEventListener("keydown", unlock, { once: true });
     updateTimer();
     setInterval(() => { updateTimer(); updateRaidTimer(); }, 1000);
     setInterval(maybeDailyReset, 30000);

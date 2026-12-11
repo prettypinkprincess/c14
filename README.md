@@ -31,7 +31,9 @@ real-life rewards.
 - **Celebrations** — animated level-up / rank-up overlays
 - **Light & dark themes** — toggle from the header
 - **System transmissions** — a rotating feed of original motivational quotes
-  (a "quote of the day" plus a shuffle button), spoken aloud when sound is on
+  (a "quote of the day" plus a shuffle button). The System **speaks the daily
+  quote aloud on launch and refresh** (with a first-interaction fallback for
+  browser autoplay policies) when sound is on
 - **Local & offline** — all data stays in your browser (localStorage); the app
   shell is cached by a service worker so it works offline
 - **Installable** — add it to your home screen as a PWA
