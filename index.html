@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="description" content="ASCEND — a personal progression system inspired by progression fantasy. Track quests, grow your stats, and level up your real life." />
+  <title>ASCEND — Personal System</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- ===== Boot / Gate screen ===== -->
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="boot-ring"></div>
+      <div class="boot-logo">ASCEND</div>
+      <div class="boot-sub">PERSONAL&nbsp;SYSTEM</div>
+      <div class="boot-text" id="bootText">Establishing connection to the System…</div>
+      <div class="boot-bar"><span id="bootBar"></span></div>
+    </div>
+  </div>
+
+  <!-- ===== App shell ===== -->
+  <div id="app" class="app hidden">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-brand">
+        <div class="hud-logo">ASCEND</div>
+        <div class="hud-tag">PERSONAL SYSTEM</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-level">
+          <div class="lvl-badge"><span>Lv</span><strong id="hudLevel">1</strong></div>
+          <div class="rank-chip" id="hudRank">E</div>
+        </div>
+        <div class="xp-wrap">
+          <div class="xp-top">
+            <span>EXPERIENCE</span>
+            <span id="xpText">0 / 100 XP</span>
+          </div>
+          <div class="xp-bar"><span id="xpFill"></span></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-chip" title="Gold">
+          <span class="chip-ico">◆</span><span id="hudGold">0</span>
+        </div>
+        <div class="stat-chip" title="Daily streak">
+          <span class="chip-ico">🔥</span><span id="hudStreak">0</span>
+        </div>
+        <button class="icon-btn" id="soundBtn" title="Toggle System voice">🔊</button>
+        <button class="icon-btn" id="resetBtn" title="Reset all progress">⟳</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Status / Stats column -->
+      <section class="panel col-status">
+        <div class="panel-head">
+          <h2>STATUS</h2>
+          <span class="panel-sub" id="classLine">Class · The Awakened</span>
+        </div>
+
+        <div class="player-card">
+          <div class="avatar" id="avatar">
+            <div class="avatar-ring"></div>
+            <div class="avatar-face" id="avatarRank">E</div>
+          </div>
+          <div class="player-meta">
+            <div class="player-name" id="playerName">Hunter</div>
+            <div class="player-class" id="playerClass">The Awakened</div>
+            <div class="player-tags">
+              <span class="tag" id="tagRank">Rank E</span>
+              <span class="tag" id="tagLevel">Level 1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">ATTRIBUTES</div>
+        <div class="stats" id="stats"><!-- stats injected --></div>
+
+        <div class="section-label">ACHIEVEMENTS <span id="achCount" class="muted">0/0</span></div>
+        <div class="achievements" id="achievements"><!-- achievements injected --></div>
+      </section>
+
+      <!-- Quests column -->
+      <section class="panel col-quests">
+        <div class="panel-head">
+          <h2>QUESTS</h2>
+          <span class="panel-sub" id="dailyTimer">Daily reset in --:--:--</span>
+        </div>
+
+        <div class="quest-block">
+          <div class="quest-title-row">
+            <span class="quest-kicker">DAILY QUESTS</span>
+            <span class="quest-progress" id="dailyProgress">0/0</span>
+          </div>
+          <div class="quest-list" id="dailyList"><!-- daily quests injected --></div>
+        </div>
+
+        <div class="quest-block">
+          <div class="quest-title-row">
+            <span class="quest-kicker">MISSIONS</span>
+            <button class="mini-btn" id="addMissionBtn">+ NEW</button>
+          </div>
+          <div class="quest-list" id="missionList"><!-- missions injected --></div>
+        </div>
+      </section>
+
+      <!-- Shop + Log column -->
+      <section class="panel col-shop">
+        <div class="panel-head">
+          <h2>REWARD SHOP</h2>
+          <span class="panel-sub">Spend gold on real-life rewards</span>
+        </div>
+
+        <div class="shop-actions">
+          <button class="mini-btn" id="addRewardBtn">+ ADD REWARD</button>
+        </div>
+        <div class="shop-list" id="shopList"><!-- rewards injected --></div>
+
+        <div class="section-label">SYSTEM LOG</div>
+        <div class="log" id="log"><!-- log entries injected --></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>ASCEND · an original personal progression system</span>
+      <span class="muted" id="saveNote">Progress saved locally</span>
+    </footer>
+  </div>
+
+  <!-- ===== Floating +X popup layer ===== -->
+  <div id="floatLayer" class="float-layer" aria-hidden="true"></div>
+
+  <!-- ===== Modal ===== -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Title</h3>
+        <button class="icon-btn" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
